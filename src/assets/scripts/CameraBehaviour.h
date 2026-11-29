@@ -21,9 +21,10 @@ public:
 private:
     static inline bool s_registered =
         ComponentFactory::Register("CameraBehaviour",
-           [](const pugi::xml_node& node) -> std::unique_ptr<Component>
+           {{"speed", "300"}},
+           [](ComponentFactory::AttributeMap attr) -> std::unique_ptr<Component>
            {
-               return std::make_unique<CameraBehaviour>(node.attribute("speed").as_float());
+               return std::make_unique<CameraBehaviour>(std::stof(attr.at("speed")));
            });
 };
 

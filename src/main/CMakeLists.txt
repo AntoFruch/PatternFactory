@@ -42,7 +42,7 @@ endif()
 # ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-target_link_libraries(mainLauncher PUBLIC lib_engine lib_assets pugixml sfml-graphics)
+target_link_libraries(mainLauncher PUBLIC lib_engine lib_assets sfml-graphics)
 
 add_custom_target(copy-resources ALL
         COMMAND ${CMAKE_COMMAND} -E copy_directory

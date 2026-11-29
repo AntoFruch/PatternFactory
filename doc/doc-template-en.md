@@ -88,7 +88,7 @@ The following design patterns are used in the semestral project:
 
 ## Creational
 ### Dependency Injection
-Self registration of Components classes to the Component Factory. 
+Components self-register with the Component Factory. The parser passes component attributes as a `ComponentFactory::AttributeMap` (`std::unordered_map<std::string, std::string>`), keeping XML types out of the factory interface. A component's registration lambda converts strings to the types required by its constructor.
 (see any component class and [ComponentFactory.h](../src/engine/Scene/ComponentFactory.h))
 * **Client** : ComponentFactory
 * **Injector** : Component
@@ -248,6 +248,44 @@ to include `Engine.h` rather than navigating internal folder structures.
 
 ---
 
+## Extending the Engine
+
+### Adding other file format support
+For now only parsing in XML is available, but XML is encapsulated in the Parser class hierarchy.
+Here is how to add new file format support (exemple with JSON): 
+1. Create a new `Parser` derived class -> `JSONParser`.
+2. Write the parsing logic by implementing `Parser`'s methods
+3. In [ParserDispatcher.h](../src/engine/Parsing/ParserDispatcher.h) add the member instance of your new parser:
+
+```c++
+class ParserDispatcher : public Parser {
+    XMLParser xml;
+    JSONParser json; //<-- HERE
+
+public:
+    ...
+};
+```
+4. Finally, in [ParserDispatcher.cpp](../src/engine/Parsing/ParserDispatcher.cpp), add the file extension based logic in the `dispatchByExtension` method.
+```c++
+template <typename Func>
+auto ParserDispatcher::dispatchByExtension(std::string_view filePath, Func invoke)
+{
+    const std::string extension = resolveFileType(filePath);
+
+    if (extension == "xml") {
+        return invoke(xml);
+    }
+    // ADD IF STATEMENT HERE
+    if (extension == "json") {
+        return invoke(json); //<-- NEW PARSER HERE
+    }
+
+    throw IllegalOperationException(std::format("file format {} not supported", extension));
+}
+
+
+```
 
 
 \clearpage
@@ -411,10 +449,9 @@ private:
     // Self-register to ComponentFactory
     static inline bool s_registered = ComponentFactory::Register(
         "PlayerController",
-        [](const pugi::xml_node& node) -> std::unique_ptr<Component> {
-            return std::make_unique<PlayerController>(
-                node.attribute("speed").as_float(150.0f)
-            );
+        {{"speed", "150"}},
+        [](ComponentFactory::AttributeMap attributes) -> std::unique_ptr<Component> {
+            return std::make_unique<PlayerController>(std::stof(attributes.at("speed")));
         }
     );
 };
@@ -469,6 +506,8 @@ void PlayerController::Update(const sf::Time& elapsedTime) {
     }
 }
 ```
+
+The registration callback receives plain string attributes, so it does not depend on pugixml. The second `Register` argument declares defaults that the factory adds before calling the callback; attributes explicitly provided by the scene or prefab override them. XML parsing and conversion from XML nodes to runtime data stay inside the parsing layer.
 
 ### Step 3: Registration Activation (`Assets.h`)
 Because C++ linker optimization may strip unreferenced translation units, ensure that your custom component headers are included in an activation header (such as `scripts/Assets.h`) included in `mainLauncher.cpp`:

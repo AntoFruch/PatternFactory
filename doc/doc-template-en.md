@@ -62,7 +62,7 @@ header-includes:
 
 
 # Problem Description
-The project is a simple 2D Game Engine inspired by the "way of coding" of Unity. 
+The project is a simple 2D App Engine inspired by the "way of coding" of Unity. 
 It uses XML (instead of graphical interface in Unity) to design scenes, premade gameObjects and animation trees.
 The main goal is to assemble scene and gameObjects in XML and program only components to give those objects specific behaviors.
 
@@ -101,7 +101,7 @@ I need to use an interface/abstract class SceneBuilder that is realised by speci
 implementation (XMLSceneBuilder, JsonSceneBuilder f.e.)
 Then use the builder to build a new Scene object. 
 
-Also GameObjects are complex objects, with lot of attributes etc.
+Also AppObjects are complex objects, with lot of attributes etc.
 So the Builder patter may be useful inside the factory.
 
 ### Prototype
@@ -109,12 +109,12 @@ A premade gameObject template must be kept in memory after being read for the fi
 then it is easy to clone it to instantiate it again without parsing an XML file again.  
 
 ### Modified Singleton with RAII
-`GameContext` class is a sort of Singleton that holds managers and global app data.<br>
+`AppContext` class is a sort of Singleton that holds managers and global app data.<br>
 This class has been made so the all the data does not depend on a static instance.
-First the instance is instantiated in `Game` after the window is created, then it is 
-destroyed in `Game` destructor before the window (and the OpenGL context). So we dont 
+First the instance is instantiated in `App` after the window is created, then it is 
+destroyed in `App` destructor before the window (and the OpenGL context). So we dont 
 have to worry about the order of destruction of static objects and the OpenGL context.
-Then the pointer is stored as static pointer in the class so `GameContext` behaves like a Singleton
+Then the pointer is stored as static pointer in the class so `AppContext` behaves like a Singleton
 
 ## Behavioral
 
@@ -122,12 +122,13 @@ Then the pointer is stored as static pointer in the class so `GameContext` behav
 Parser detects the file extension and uses the right derived class to handle the parsing (implemented only for XML but it is quite simple to add a new file format)
 
 ### Observer
-In the collision system :
-* **Observable** : Collider
-* **Observer** : The trigger std::function (as it captures the scope from anyone that register 
-that std:function, it is like anyone could be the Observer)
-* **Subscription** is made via `Collider::setTriggerCallback(...)`
-* **Notification** `Collider::update()` looks if the trigger is triggered, and execute the function if needed. Doing so, the object that registered the callback does not need to know the trigger has been executed.
+
+* **Observable** : Signal
+* **Observer** : any class (possible because of the variadic template implementation of Signal class)
+* **Subscription** : is made via `Signal::connect`
+* **Notification** : is made via `Signal::emit`
+
+Used in the collision system and could maybe be in the animation system (but it is a bit different).
 
 ## Structural
 ### Composite Pattern
@@ -191,41 +192,41 @@ managing new subsystems, or supporting alternative file formats._
 .2 Input/ \DTcomment{Input mapping and event polling}.
 .2 Parsing/ \DTcomment{XML and file parsing strategies}.
 .2 Rendering/ \DTcomment{Render pipeline and resource caching}.
-.2 Scene/ \DTcomment{GameObjects, transforms, and scene graphs}.
+.2 Scene/ \DTcomment{AppObjects, transforms, and scene graphs}.
 .2 Engine.h \DTcomment{Public API facade header}.
-.2 Game.h / Game.cpp \DTcomment{Application runner and main loop}.
-.2 GameContext.h / GameContext.cpp \DTcomment{Central service locator and manager container}.
+.2 App.h / App.cpp \DTcomment{Application runner and main loop}.
+.2 AppContext.h / AppContext.cpp \DTcomment{Central service locator and manager container}.
 }
 \end{minipage}
 
 ## Core Engine Architecture (Root Classes)
 
-The root folder of the engine (`src/engine/`) defines the foundational runtime backbone of the application. Rather than dispersing lifecycle control across submodules, the architecture isolates top-level orchestration into two key classes—**`Game`** and **`GameContext`**—and exposes a unified public interface through **`Engine.h`**.
+The root folder of the engine (`src/engine/`) defines the foundational runtime backbone of the application. Rather than dispersing lifecycle control across submodules, the architecture isolates top-level orchestration into two key classes—**`App`** and **`AppContext`**—and exposes a unified public interface through **`Engine.h`**.
 
 The subdirectories provide specialized modular subsystems (such as rendering, collisions, input, parsing, and scene management), while the root classes govern their initialization, execution ordering, shared state access, and deterministic teardown.
 
-### Game
+### App
 
-The `Game` class ([Game.h](../src/engine/Game.h), [Game.cpp](../src/engine/Game.cpp)) serves as the application's central controller and execution driver. It encapsulates the main window, the graphical user interface, and the game loop.
+The `App` class ([App.h](../src/engine/App.h), [App.cpp](../src/engine/App.cpp)) serves as the application's central controller and execution driver. It encapsulates the main window, the graphical user interface, and the game loop.
 
 #### Responsibilities & Architecture
-- **Window and GUI Lifecycle**: `Game` creates and manages the lifetime of the primary SFML window (`sf::RenderWindow`) with a default resolution of $1560 \times 900$, as well as the TGUI interface context (`tgui::Gui`).
-- **RAII-Based Context Lifetime**: It owns an instance of `GameContext` as a direct member variable (`mCtx`). Because member variables are initialized in order of declaration, `mCtx` is initialized after `mWindow` and `gui`, and destroyed before them. This guarantees that OpenGL-dependent resources held within `GameContext`'s subsystems are properly cleaned up while the window context is still alive, avoiding undefined behavior and termination crashes.
-- **Fixed-Timestep Game Loop**: `Game::run()` implements a fixed-timestep game loop running at 60 Hz (`TimePerFrame = sf::seconds(1.f / 60.f)`). Accumulated delta time drives logic updates in constant increments to guarantee deterministic physics and gameplay updates, decoupled from the rendering rate.
+- **Window and GUI Lifecycle**: `App` creates and manages the lifetime of the primary SFML window (`sf::RenderWindow`) with a default resolution of $1560 \times 900$, as well as the TGUI interface context (`tgui::Gui`).
+- **RAII-Based Context Lifetime**: It owns an instance of `AppContext` as a direct member variable (`mCtx`). Because member variables are initialized in order of declaration, `mCtx` is initialized after `mWindow` and `gui`, and destroyed before them. This guarantees that OpenGL-dependent resources held within `AppContext`'s subsystems are properly cleaned up while the window context is still alive, avoiding undefined behavior and termination crashes.
+- **Fixed-Timestep App Loop**: `App::run()` implements a fixed-timestep game loop running at 60 Hz (`TimePerFrame = sf::seconds(1.f / 60.f)`). Accumulated delta time drives logic updates in constant increments to guarantee deterministic physics and gameplay updates, decoupled from the rendering rate.
 - **Event Distribution**: In `processEvents()`, window events are gathered. Close and resize events are handled, and input events are routed to the `InputManager` and `RenderManager`.
 - **Frame Orchestration**: Each iteration processes pending input events, executes the logical scene update via `SceneManager`, and triggers drawing of all rendered layers followed by buffer display (`mWindow.display()`).
 - **Scene Initialization**: The constructor takes a scene file path and requests its asynchronous/deferred loading through `SceneManager::requestLoading(scenePath)`.
 
 ---
 
-### GameContext
+### AppContext
 
-The `GameContext` class ([GameContext.h](../src/engine/GameContext.h), [GameContext.cpp](../src/engine/GameContext.cpp)) implements a **Modified Singleton** pattern. It acts as the central dependency container owning all subsystem managers.
+The `AppContext` class ([AppContext.h](../src/engine/AppContext.h), [AppContext.cpp](../src/engine/AppContext.cpp)) implements a **Modified Singleton** pattern. It acts as the central dependency container owning all subsystem managers.
 
 #### Responsibilities & Architecture
-- **Controlled Singleton via RAII**: Traditional static singletons suffer from the *static initialization/destruction order fiasco*, which frequently leads to segmentation faults when releasing GPU/OpenGL textures after the window context is destroyed. To solve this, `GameContext` has a private constructor accessible only to `Game` (`friend class Game;`). When `Game` instantiates `mCtx`, `GameContext` registers its `this` pointer in a static member (`self`). It is accessible application-wide via `GameContext::instance()`, while its lifetime is strictly bound to `Game`.
-- **Subsystem Orchestration & Ownership**: `GameContext` owns the core engine subsystems using `std::unique_ptr`, managing their instantiation in the correct sequence:
-  - `SceneManager`: Manages active scenes, GameObjects, and scene transitions.
+- **Controlled Singleton via RAII**: Traditional static singletons suffer from the *static initialization/destruction order fiasco*, which frequently leads to segmentation faults when releasing GPU/OpenGL textures after the window context is destroyed. To solve this, `AppContext` has a private constructor accessible only to `App` (`friend class App;`). When `App` instantiates `mCtx`, `AppContext` registers its `this` pointer in a static member (`self`). It is accessible application-wide via `AppContext::instance()`, while its lifetime is strictly bound to `App`.
+- **Subsystem Orchestration & Ownership**: `AppContext` owns the core engine subsystems using `std::unique_ptr`, managing their instantiation in the correct sequence:
+  - `SceneManager`: Manages active scenes, AppObjects, and scene transitions.
   - `InputManager`: Handles action mappings and key/mouse polling.
   - `RenderManager`: Manages camera viewpoints, draw layers, SFML graphics, and TGUI rendering.
   - `ResourceManager`: Implements a Flyweight texture and font cache to avoid redundant asset loads.
@@ -294,7 +295,7 @@ This guide explains how to design games, assemble scenes, create reusable prefab
 The engine follows a **component-based architecture** inspired by Unity, it uses text files for declarative data (to replace a graphical interface).
 
 - **Declarative Data (XML)**: Scenes, prefabs, animation state machines, and input mappings are defined entirely in human-readable XML files located under `resources/`.
-- **Gameplay Logic (C++)**: Behaviors and mechanics are written as modular C++ components in `scripts/`, which attach to GameObjects.
+- **Appplay Logic (C++)**: Behaviors and mechanics are written as modular C++ components in `scripts/`, which attach to AppObjects.
 
 A typical game project structure is organized as follows:
 ```text
@@ -319,7 +320,7 @@ assets/
 Scenes are defined in XML files stored under `resources/scenes/`. A scene file represents a hierarchical tree of game entities.
 
 ### Scene XML Structure
-A scene file begins with a root `<Scene>` tag and contains any combination of `<GameObject>` definitions and `<Prefab>` references:
+A scene file begins with a root `<Scene>` tag and contains any combination of `<AppObject>` definitions and `<Prefab>` references:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -331,17 +332,17 @@ A scene file begins with a root `<Scene>` tag and contains any combination of `<
     <Prefab src="resources/prefabs/player.xml" x="200" y="300" label="Player"/>
 
     <!-- Inline camera entity with components -->
-    <GameObject label="MainCamera" x="0" y="0">
+    <AppObject label="MainCamera" x="0" y="0">
         <Components>
             <Component name="Camera"/>
             <Component name="CameraBehaviour" speed="300"/>
         </Components>
-    </GameObject>
+    </AppObject>
 </Scene>
 ```
 
-### GameObject Attributes
-Each `<GameObject>` can be configured with the following XML attributes:
+### AppObject Attributes
+Each `<AppObject>` can be configured with the following XML attributes:
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -352,36 +353,36 @@ Each `<GameObject>` can be configured with the following XML attributes:
 | `active` | boolean | `true` | Whether the object is active upon scene load. |
 
 ### Hierarchical Entities (Parent-Child)
-GameObjects can be nested inside other GameObjects. Children inherit the world transform (position, rotation, scale) of their parent:
+AppObjects can be nested inside other AppObjects. Children inherit the world transform (position, rotation, scale) of their parent:
 
 ```xml
-<GameObject label="Vehicle" x="100" y="100">
+<AppObject label="Vehicle" x="100" y="100">
     <Components>
         <Component name="Renderer" src="resources/textures/car.png" sprite_w="64" sprite_h="32"/>
     </Components>
 
     <!-- Child turret inherits vehicle's position and orientation -->
-    <GameObject label="Turret" x="16" y="0">
+    <AppObject label="Turret" x="16" y="0">
         <Components>
             <Component name="Renderer" src="resources/textures/turret.png" sprite_w="32" sprite_h="16"/>
         </Components>
-    </GameObject>
-</GameObject>
+    </AppObject>
+</AppObject>
 ```
 
 ---
 
 ## Prefab System
 
-A **Prefab** is a reusable GameObject template saved as an independent XML file in `resources/prefabs/`. Prefabs avoid duplication and allow entities to be instantiated across multiple scenes or dynamically spawned at runtime.
+A **Prefab** is a reusable AppObject template saved as an independent XML file in `resources/prefabs/`. Prefabs avoid duplication and allow entities to be instantiated across multiple scenes or dynamically spawned at runtime.
 
 ### Defining a Prefab
-A prefab XML file has a root `<GameObject>` element containing its components and child objects:
+A prefab XML file has a root `<AppObject>` element containing its components and child objects:
 
 ```xml
 <!-- resources/prefabs/enemy.xml -->
 <?xml version="1.0" encoding="UTF-8"?>
-<GameObject label="Enemy" sx="2.0" sy="2.0">
+<AppObject label="Enemy" sx="2.0" sy="2.0">
     <Components>
         <Component name="Renderer" src="resources/textures/Soldier-Yellow.png"
                    sprite_w="32" sprite_h="32"
@@ -391,7 +392,7 @@ A prefab XML file has a root `<GameObject>` element containing its components an
         <Component name="Animator" src="resources/animations/EnemyAnimationTree.xml"/>
         <Component name="EnemyAI" patrolSpeed="80"/>
     </Components>
-</GameObject>
+</AppObject>
 ```
 
 ### Instantiating Prefabs in Scenes
@@ -407,9 +408,11 @@ Prefabs are referenced in scenes using the `<Prefab>` tag. You can override tran
 ### Dynamic Runtime Spawning
 To spawn a prefab dynamically from code (e.g., projectiles, loot drops, or dynamically spawned enemies), use `SceneManager::instantiate`:
 
-```cpp
+```c++
 // Spawn a projectile prefab at runtime
-GameObject* projectile = GameContext::instance()->scene_manager()->instantiate("resources/prefabs/bullet.xml");
+AppObject* projectile = AppContext::instance()
+                            ->scene_manager()
+                            ->instantiate("resources/prefabs/bullet.xml");
 projectile->transform.setLocalPosition(gameObject->transform.getWorldPosition());
 ```
 
@@ -417,12 +420,12 @@ projectile->transform.setLocalPosition(gameObject->transform.getWorldPosition())
 
 ## Writing Custom Components
 
-Gameplay behavior is created by writing custom C++ component classes that inherit from `ComponentBase<T>`.
+Appplay behavior is created by writing custom C++ component classes that inherit from `ComponentBase<T>`.
 
 ### Step 1: Component Header Declaration
 Derive your class from `ComponentBase<YourComponent>`. This template base class provides automatic Prototype cloning (`clone()`) via CRTP. Implement the lifecycle methods and declare the static self-registration member `s_registered`:
 
-```cpp
+```c++
 // scripts/PlayerController.h
 #ifndef PLAYERCONTROLLER_H
 #define PLAYERCONTROLLER_H
@@ -455,24 +458,56 @@ private:
 #endif // PLAYERCONTROLLER_H
 ```
 
+`ComponentFactory::Register` takes three parameters: the component name, a map of default attribute values, and a lambda function that constructs the component instance from the actual parsed attribute map.
+Though, user still need to convert string to whatever type they need (e.g., `std::stof`, `std::stoi`, etc.) in the lambda.
+
+
+CLion file template to create a new Component class file in one or two clicks :
+```
+#parse("C File Header.h")
+#[[#ifndef]]# ${INCLUDE_GUARD}
+#[[#define]]# ${INCLUDE_GUARD}
+
+${NAMESPACES_OPEN}
+#[[#include]]# "Engine.h"
+
+class ${NAME} : public ComponentBase<${NAME}> {
+public:
+    ${NAME}();
+    void Start() override;
+    void Update(const sf::Time& elapsedTime) override;
+private:
+    static inline bool s_registered = ComponentFactory::Register("${NAME}",
+        {},
+        [](ComponentFactory::AttributeMap attr) -> std::unique_ptr<Component> {
+            return std::make_unique<${NAME}>();
+        });
+};
+
+${NAMESPACES_CLOSE}
+
+#[[#endif]]# //${INCLUDE_GUARD}
+
+```
+
 ### Step 2: Implementation & Lifecycle Hooks
 Components participate in standard lifecycle stages:
 - **`Start()`**: Invoked once after the entire scene hierarchy and all components have been instantiated. **Always** perform component lookups (`getComponent<T>()`) and input queries here rather than in the constructor.
 - **`Update(elapsedTime)`**: Invoked on every fixed-timestep logical frame tick. Implement movement, input processing, and game logic here.
 
-```cpp
+```c++
 // scripts/PlayerController.cpp
 #include "PlayerController.h"
 
 PlayerController::PlayerController(float speed) : speed(speed) {}
 
 void PlayerController::Start() {
-    // 1. Query required components on the same GameObject
+    // 1. Query required components on the same AppObject
     controller = gameObject->getComponent<CharacterController>();
     animator = gameObject->getComponent<Animator>();
 
     // 2. Fetch input action binding from InputManager
-    moveAction = GameContext::instance()->input_manager()->findAction("Move");
+    moveAction = AppContext::instance()->input_manager()->findAction("Move");
 }
 
 void PlayerController::Update(const sf::Time& elapsedTime) {
@@ -502,8 +537,6 @@ void PlayerController::Update(const sf::Time& elapsedTime) {
     }
 }
 ```
-
-The registration callback receives plain string attributes, so it does not depend on pugixml. The second `Register` argument declares defaults that the factory adds before calling the callback; attributes explicitly provided by the scene or prefab override them. XML parsing and conversion from XML nodes to runtime data stay inside the parsing layer.
 
 ### Step 3: Registration Activation (`Assets.h`)
 Because C++ linker optimization may strip unreferenced translation units, ensure that your custom component headers are included in an activation header (such as `scripts/Assets.h`) included in `mainLauncher.cpp`:
@@ -562,10 +595,10 @@ endif()
 
 ## Built-in Components Reference
 
-The engine provides a collection of built-in components ready to attach to any GameObject via XML:
+The engine provides a collection of built-in components ready to attach to any AppObject via XML:
 
-### `Renderer`
-Renders a 2D textured rectangle or sprite. It integrates with `ResourceManager` to share textures efficiently and supports sorting layers.
+### Renderer
+Renders a 2D textured rectangle or sprite. It uses `ResourceManager` to share textures efficiently and supports sorting layers so perspective depth can be simulated in 2D.
 
 ```xml
 <Component name="Renderer"
@@ -582,20 +615,20 @@ Renders a 2D textured rectangle or sprite. It integrates with `ResourceManager` 
 - **`layer`**: Render pass layer index (lower values draw first).
 - **`sortOffsetY`**: Vertical offset added to the entity's Y position for perspective-correct Y-sorting (sprites with lower Y render behind sprites with higher Y).
 
-### `Camera`
-Controls the view of the window. Typically attached to the player or a dedicated camera GameObject.
+### Camera
+Controls the view of the window. Typically attached to the player or a dedicated camera AppObject.
 
 ```xml
-<GameObject label="MainCamera">
+<AppObject label="MainCamera">
     <Components>
         <Component name="Camera"/>
     </Components>
-</GameObject>
+</AppObject>
 ```
-When a `Camera` component is active, its view matches the world position and scale of its parent `GameObject`.
+When a `Camera` component is active, its view matches the world position and scale of its parent `AppObject`.
 
 ### `Collider`
-Defines an oriented bounding box (OBB) hitbox for physical blocking or trigger overlap detection.
+Defines an oriented bounding box (OBB) hitbox for physical blocking or trigger overlap detection. Hitbox can be rotated but only by rotating is holding gameObject's transform. The `Collider` component is used by the physics engine to detect collisions and overlaps with other colliders.
 
 ```xml
 <!-- Solid blocking collider -->
@@ -605,38 +638,82 @@ Defines an oriented bounding box (OBB) hitbox for physical blocking or trigger o
 <Component name="Collider" x="0" y="0" width="48" height="48" trigger="true"/>
 ```
 
-- **`x`, `y`**: Local offset relative to the GameObject's position.
+- **`x`, `y`**: Local offset relative to the AppObject's position.
 - **`width`, `height`**: Width and height of the hitbox.
 - **`trigger`**: If `true`, the collider does not block movement. Instead, it reports overlaps via callback.
 
-#### Handling Trigger Callbacks
-In your custom component's `Start()` method:
-```cpp
-void CollectibleItem::Start() {
-    auto* col = gameObject->getComponent<Collider>();
-    if (col && col->isTrigger()) {
-        col->setTriggerCallback([this](const std::vector<Collider*>& hits, Collider* self) {
-            for (auto* other : hits) {
-                if (other->gameObject->getLabel() == "Player") {
-                    this->collect();
-                    break;
-                }
-            }
+#### Trigger Hooks
+Component provides three hooks for trigger events that can be overridden in derived classes.
+By implementing those methods, you can respond to trigger events when other colliders enter, stay, or exit the trigger area.
+
+```c++
+// ================ TriggerDemo.h ================ 
+class TriggerDemo : public ComponentBase<TriggerDemo> {
+public:
+    TriggerDemo() = default;
+    void Start() override;
+    void Update(const sf::Time& elapsedTime) override;
+    void OnTriggerEnter(std::vector<Collider*>) override;
+    void OnTriggerStay(std::vector<Collider*>) override;
+    void OnTriggerExit(std::vector<Collider*>) override;
+
+private:
+    static inline bool s_registered = ComponentFactory::Register("TriggerDemo",
+        {},
+        [](ComponentFactory::AttributeMap attr) -> std::unique_ptr<Component> {
+            return std::make_unique<TriggerDemo>();
         });
+};
+
+// ================ TriggerDemo.cpp ================ 
+void TriggerDemo::Start()
+{
+    Component::Start();
+}
+
+void TriggerDemo::OnTriggerEnter(std::vector<Collider*> hits)
+{
+    for (const Collider* other : hits)
+{
+        if (other != nullptr)
+            std::cout << std::format("{} entered {}", other->gameObject->getLabel(), gameObject->getLabel()) << std::endl;
+    }
+}
+
+void TriggerDemo::OnTriggerStay(std::vector<Collider*> hits)
+{
+    for (const Collider* other : hits)
+    {
+        if (other != nullptr)
+            std::cout << std::format("{} is staying in {}", other->gameObject->getLabel(), gameObject->getLabel()) << std::endl;
+    }
+}
+void TriggerDemo::OnTriggerExit(std::vector<Collider*> hits)
+{
+    for (const Collider* other : hits)
+    {
+        if (other != nullptr)
+            std::cout << std::format("{} exited {}", other->gameObject->getLabel(), gameObject->getLabel()) << std::endl;
     }
 }
 ```
 
+
+
+
 ### `CharacterController`
-A kinematic movement helper that relies on a `Collider` component on the same `GameObject`. It handles collision checking against all solid colliders in the scene.
+A kinematic movement helper that relies on a `Collider` component on the same `AppObject`. It handles collision checking against all solid colliders in the scene.
 
 ```xml
 <Component name="Collider" x="0" y="0" width="16" height="16" trigger="false"/>
 <Component name="CharacterController"/>
 ```
 
-Move the character safely in code:
-```cpp
+`CharacterController` does NOT provide the `Collider` component itself; it must be added separately.
+
+
+Move the character safely with:
+```c++
 controller->move(displacementVector);
 ```
 
@@ -647,7 +724,7 @@ Controls sprite frame animations based on an XML animation tree definition. It u
 <Component name="Animator" src="resources/animations/PlayerAnimationTree.xml"/>
 ```
 
-- **Requirements**: Requires a `Renderer` component on the same `GameObject`.
+- **Requirements**: Requires a `Renderer` component on the same `AppObject`.
 - **Key Methods**:
   - `setParam(label, value)`: Updates state machine parameters (`Bool`, `Float`, `Trigger`) to drive transitions.
   - `registerAnimationEvent(state, frame, callback)`: Attaches callback functions to specific animation frames.
@@ -656,8 +733,8 @@ Controls sprite frame animations based on an XML animation tree definition. It u
 ### `UIDocument`
 Base component for creating graphical user interfaces powered by TGUI.
 
-```cpp
-class GameHUD : public UIDocument {
+```c++
+class AppHUD : public UIDocument {
     tgui::Label::Ptr scoreLabel;
 
 public:
@@ -673,7 +750,7 @@ public:
         exitBtn->setPosition("100% - 120", "20");
         exitBtn->setSize(100, 35);
         exitBtn->onPress([]() {
-            GameContext::instance()->getWindow()->close();
+            AppContext::instance()->getWindow()->close();
         });
         addElement(exitBtn, "QuitBtn");
     }
@@ -720,11 +797,16 @@ Two action types are supported:
 ```
 
 ### Querying Inputs in Scripts
+
+Two main methods are provided to query input states in scripts:
+- **`InputAction::ReadValue<Format>()`**: Returns the current value of the action in the specified format (`Vector2f` for directional movement, `boolean` for buttons).
+- **`Input::wasPerformedThisFrame()`**: Returns `true` if the action was performed (pressed) during the current frame. Especially used for buttons.
+
 In your component:
-```cpp
+```c++
 // 1. Fetch action reference (ideally during Start())
-InputAction* attackAction = GameContext::instance()->input_manager()->findAction("Attack");
-InputAction* moveAction = GameContext::instance()->input_manager()->findAction("Move");
+InputAction* attackAction = AppContext::instance()->input_manager()->findAction("Attack");
+InputAction* moveAction = AppContext::instance()->input_manager()->findAction("Move");
 
 // 2. Read directional vector
 sf::Vector2f dir = moveAction->ReadValue<sf::Vector2f>();
@@ -807,7 +889,7 @@ Custom gameplay scripts interact with the animation system through two primary m
 
 Transitions between states in the animation tree depend on parameter conditions evaluated at runtime. The `setParam` method allows C++ gameplay scripts to update these values dynamically:
 
-```cpp
+```c++
 void setParam(const std::string& label, const std::variant<bool, float>& value);
 ```
 
@@ -820,7 +902,7 @@ void setParam(const std::string& label, const std::variant<bool, float>& value);
    - Represents a persistent boolean flag (`true` or `false`).
    - Stays at its assigned value until explicitly modified again by code.
    - Ideal for continuous states such as locomotion or grounding.
-   ```cpp
+   ```c++
    anim->setParam("moving", true);
    anim->setParam("isGrounded", false);
    ```
@@ -829,7 +911,7 @@ void setParam(const std::string& label, const std::variant<bool, float>& value);
    - Represents a one-shot action event (e.g., attack swing, receiving damage, jumping).
    - Passed to `setParam` as a boolean (`true`).
    - **Auto-Reset Mechanism**: When an outgoing transition condition evaluates a parameter of type `Trigger` via `Parameter::getValue()`, the engine automatically resets its value back to `false`. This guarantees that the transition is triggered exactly once without requiring the developer to manually reset the trigger in gameplay code.
-   ```cpp
+   ```c++
    // Triggers transition to "Slash" state; automatically resets to false once evaluated
    anim->setParam("attack", true);
    ```
@@ -838,18 +920,19 @@ void setParam(const std::string& label, const std::variant<bool, float>& value);
    - Represents a continuous numerical value.
    - Evaluated against condition thresholds in transitions using comparison operators (`Equals`, `Less`, `Greater`).
    - Ideal for blend trees or multi-directional movement speeds (e.g., walk vs. sprint).
-   ```cpp
-   anim->setParam("speed", 320.0f);
-   anim->setParam("forwardWalk", 1.0f);
+   ```c++
+   anim->setParam("speed", 320.0f);      // can trigger transitions based on speed thresholds
+   anim->setParam("forwardWalk", 1.0f);  // walks forward
+   anim->setParam("forwardWalk", -1.0f); // walks backward
    ```
 
 ---
 
 #### 2. Frame Synchronization with `registerAnimationEvent` (Animation Callbacks)
 
-Gameplay systems often need to synchronize logic (such as spawning a damage hitbox, triggering sound effects, or initiating entity destruction) with precise animation frames. The `registerAnimationEvent` method registers a callback function to be executed when an animation state hits a specific frame:
+Appplay systems often need to synchronize logic (such as spawning a damage hitbox, triggering sound effects, or initiating entity destruction) with precise animation frames. The `registerAnimationEvent` method registers a callback function to be executed when an animation state hits a specific frame:
 
-```cpp
+```c++
 using EventCallback = std::function<void()>;
 void registerAnimationEvent(const std::string& animationState, int triggerFrame, EventCallback cbFunc);
 ```
@@ -862,7 +945,7 @@ void registerAnimationEvent(const std::string& animationState, int triggerFrame,
   - `cbFunc`: An `std::function<void()>` callback (lambda expression, free function, or `std::bind`).
 
 ##### Practical Example:
-```cpp
+```c++
 void PlayerCombat::Start() {
     auto* anim = gameObject->getComponent<Animator>();
     if (!anim) return;
@@ -877,7 +960,7 @@ void PlayerCombat::Start() {
         this->isAttacking = false; // Re-enable movement or combo input
     });
 
-    // 3. Death sequence: Destroy the GameObject when the death animation finishes
+    // 3. Death sequence: Destroy the AppObject when the death animation finishes
     anim->registerAnimationEvent("Death", -1, [this]() {
         this->gameObject->destroySelf();
     });
@@ -891,16 +974,16 @@ void PlayerCombat::Start() {
 ### Loading a New Scene
 Scene changes should be triggered through `SceneManager::requestLoading`. The engine defers loading until the end of the current frame update, ensuring no objects are destroyed while iterating:
 
-```cpp
+```c++
 void ExitPortal::onPlayerEnter() {
-    GameContext::instance()->scene_manager()->requestLoading("resources/scenes/level2.xml");
+    AppContext::instance()->scene_manager()->requestLoading("resources/scenes/level2.xml");
 }
 ```
 
-### Destroying GameObjects
+### Destroying AppObjects
 To safely remove an entity (e.g., a defeated enemy or expired projectile) without dangling pointer risks:
 
-```cpp
-// Flags the GameObject for deferred removal at the end of the frame
+```c++
+// Flags the AppObject for deferred removal at the end of the update cycle
 gameObject->destroySelf();
 ```

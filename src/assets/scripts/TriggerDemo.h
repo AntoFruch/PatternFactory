@@ -13,7 +13,10 @@ public:
     TriggerDemo() = default;
     void Start() override;
     void Update(const sf::Time& elapsedTime) override;
-    void OnTriggerEnter(std::vector<Collider*>&, Collider*) override;
+    void OnTriggerEnter(std::vector<Collider*>) override;
+    void OnTriggerStay(std::vector<Collider*>) override;
+    void OnTriggerExit(std::vector<Collider*>) override;
+
 private:
     static inline bool s_registered = ComponentFactory::Register("TriggerDemo",
         {},

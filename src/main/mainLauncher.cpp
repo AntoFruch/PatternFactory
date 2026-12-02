@@ -89,7 +89,7 @@ void setWorkingDirectoryToExecutableDirectory()
 
 int main() {
     setWorkingDirectoryToExecutableDirectory();
-    Game game("resources/scenes/main.xml");
+    App game("resources/scenes/main.xml");
     game.run();
     return 0;
 }

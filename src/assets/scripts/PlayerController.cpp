@@ -10,7 +10,7 @@ PlayerController::PlayerController(float speed) : speed(speed)
 void PlayerController::Start()
 {
     Component::Start();
-    moveAction = GameContext::instance()->input_manager()->findAction("Move");
+    moveAction = AppContext::instance()->input_manager()->findAction("Move");
     animator = gameObject->getComponent<Animator>();
 }
 void PlayerController::Update(const sf::Time& elapsedTime)

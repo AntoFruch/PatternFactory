@@ -4,12 +4,12 @@
 
 #include "CameraBehaviour.h"
 
-#include "GameContext.h"
+#include "AppContext.h"
 
 
 CameraBehaviour::CameraBehaviour(float speed) : speed(speed)
 {
-    moveAction = GameContext::instance()->input_manager()->findAction("Move");
+    moveAction = AppContext::instance()->input_manager()->findAction("Move");
 }
 
 void CameraBehaviour::Start()

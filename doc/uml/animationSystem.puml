@@ -17,12 +17,12 @@ namespace AnimationSystem {
         complex syntactic tree
     }
 
-    class AnimationTreeManager{
+    class AnimatorTreeManager{
         - registry : map<string, AnimatorGraph>
         + getOrParse() : AnimatorGraph*
     }
 
-    AnimationTreeManager *-- AnimatorGraph
+    AnimatorTreeManager *-- AnimatorGraph
     Animator o-- AnimatorGraph
 }
 @enduml

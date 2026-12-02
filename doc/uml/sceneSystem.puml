@@ -3,23 +3,24 @@
 namespace SceneSystem {
 
     class Scene{
-        - mObjects : vector<GameObject>
+        - mObjects : vector<unique_ptr<GameObject>>
 
-        + Scene(vector<GameObject>)
+        + Scene(vector<unique_ptr<GameObject>>&)
         + Start() : void
         + Update(elapsedTime : sf::Time) : void
         + instantiate(vector<GameObject>) : void
     }
 
     class SceneManager {
-        - scene : Scene
+        - scene : unique_ptr<Scene>
         - prefabManager : PrefabManager
         - parser : Parser*
         - requestedScene : string
         - requestedGOs : vector<GameObject>
 
-        + SceneManager(builder: SceneBuilder)
+        + SceneManager(parser: Parser*)
         + requestLoading(path: string) : void
+        + instantiate(prefab: string_view) : GameObject*
         - applyLoadingRequest() : void
     }
 
@@ -67,8 +68,8 @@ namespace SceneSystem {
 
     class PrefabManager {
         - parser : Parser*
-        - prefabRegistry : map<string, vector<GameObject>>
-        + getOrParse(name: string) : vector<GameObject>
+        - registry : map<string, vector<unique_ptr<GameObject>>>
+        + getOrParse(path: string_view) : vector<unique_ptr<GameObject>>
     }
 
     SceneManager *-- Scene

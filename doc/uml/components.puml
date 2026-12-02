@@ -1,4 +1,4 @@
-@startuml objects
+@startuml components
 namespace ComponentsSystem {
     class ComponentFactory{
         + {static} Register(name: string, defaults: Defaults, func: Creator) : bool
@@ -28,9 +28,11 @@ namespace ComponentsSystem {
     abstract class Component{
         + gameObject : GameObject*
         + setParent(GameObject*) : void
-        + {abstract} Start() : void
-        + {abstract} Update(elapsedTime: sf:Time) : void
-        + {abstract} OnTriggerEnter(std::vector<Collider*>, Collider*) : void
+        + Start() : void
+        + Update(elapsedTime: sf::Time) : void
+        + OnTriggerEnter(std::vector<Collider*>) : void
+        + OnTriggerStay(std::vector<Collider*>) : void
+        + OnTriggerExit(std::vector<Collider*>) : void
         + {abstract} clone() : unique_ptr<Component>
     }
 

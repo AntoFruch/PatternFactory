@@ -5,11 +5,10 @@ namespace InputSystem{
         - actions : map<string, unique_ptr<InputAction>
         - pressed_key : set<Keyboard::Key>
 
-        + InputManager(configFile: string)
+        + InputManager(actions: ActionMap)
         + findAction(name: string) : InputAction*
         + beginFrame() : void
         + processEvents() : void
-        - loadActions() : void
     }
 
     class InputAction{

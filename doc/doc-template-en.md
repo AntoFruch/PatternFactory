@@ -260,6 +260,8 @@ A scene load requested during an update is deferred until the end of `SceneManag
 
 ## GameObject and Component Lifecycle
 
+![Component model and factory UML](img/components.png){ width=75% }
+
 The right `Parser` derived class creates each `GameObject`, reads its transform and active state, and builds its components from resource files (Prefab or Scene Files), it collects the attributes and asks `ComponentFactory::Create()` to make the component. `GameObject::addComponent()` sets the component's parent pointer and stores it in a `std::unique_ptr`, making the GameObject its owner. Components are added in declaration order.
 
 When a scene is first loaded, `SceneManager::applyLoadingRequest()` parses it and calls `Scene::Start()`. `Scene::Start()` calls `start()` on each GameObject in its owned object list; each GameObject calls `Start()` on its components. For runtime prefab instances, `Scene::instantiate()` is responsible for adding the cloned objects and calling `Start()` ensuring objects are started only after ownership has been transferred safely. The object hierarchy is represented by `Transform` parent-child links, while the parsed object list is owned by the scene.
@@ -274,21 +276,31 @@ On every scene update, active GameObjects call each component's `Update(elapsedT
 
 ### Scene and Prefab Management
 
+![Scene and prefab subsystem UML](img/sceneSystem.png){ width=60% }
+
 `SceneManager` owns the active `Scene`, holds a non-owning pointer to `Parser`, and queues scene changes and runtime prefab instances. It delegates parsing to the parser and uses its `PrefabManager` to instantiate prototypes. `PrefabManager` caches parsed prefab prototypes by path and returns clones for each use.
 
 ### Rendering and Resources
+
+![Rendering and resource subsystem UML](img/renderSystem.png){ width=55% }
 
 `RenderManager` stores non-owning pointers to active `Renderer` components, tracks the main `Camera`, and uses the window and TGUI GUI supplied by `App`. Components register during `Start()` and unregister during destruction. It sorts and draws renderers and updates the camera when the window is resized. `ResourceManager` owns texture and font caches keyed by asset path; renderers obtain textures through it.
 
 ### Collisions
 
+![Collision subsystem UML](img/collisionsSystem.png){ width=55% }
+
 `CollisionsManager` tracks non-owning pointers to solid and trigger `Collider` components. Colliders register during `Start()` and unregister during destruction. It resolves movement against solid colliders and provides overlap checks used by trigger colliders to emit enter, stay, and exit signals. Extend the manager when changing collision queries or movement resolution; collider shape synchronization and trigger event timing currently live in `Collider`.
 
 ### Input
 
+![Input subsystem UML](img/inputSystem.png){ width=55% }
+
 `InputManager` owns the configured `InputAction` objects and tracks currently pressed keys. `App` calls `beginFrame()` before polling events and forwards each event to the manager. The manager passes events to TGUI and updates action states; scripts retrieve actions by name with `findAction()`. It currently does not support mouse input, but it would be interesting to do so.
 
 ### Animation
+
+![Animation subsystem UML](img/animationSystem.png){ width=70% }
 
 `AnimatorTreeManager` caches parsed `AnimatorGraph` objects by path and uses a non-owning `Parser` pointer to load them. Each `Animator` holds a pointer to a cached graph (Flyweight), its current state, and its own parameter values; during `Update()` it advances frames, evaluates transitions, and applies the selected sprite frame to a `Renderer`. Extend graph parsing or graph data for new state-machine features, and extend `Animator` for runtime playback behavior or event handling.
 
@@ -298,6 +310,9 @@ On every scene update, active GameObjects call each component's `Update(elapsedT
 
 ### Adding other file format support
 For now only parsing in XML is available, but XML is encapsulated in the Parser class hierarchy.
+
+![File parsing subsystem UML](img/fileParsing.png){ width=65% }
+
 Here is how to add new file format support (exemple with JSON): 
 1. Create a new `Parser` derived class -> `JSONParser`.
 2. Write the parsing logic by implementing `Parser`'s methods

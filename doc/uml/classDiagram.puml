@@ -9,8 +9,7 @@
 
 skinparam linetype ortho
 
-class Game {
-   + Game()
+class App {
    + run() : void
    - processEvents() : void
    - update() : void
@@ -20,7 +19,7 @@ class Game {
    - mWindow : RenderWindow
 }
 
-class GameContext {
+class AppContext {
     - inputManager : InputManager
     - renderer : Renderer
     - collisionsManager: CollisionsManager
@@ -31,7 +30,7 @@ class GameContext {
 
     - window : RenderWindow*
 
-    + instance() : GameContext&
+    + instance() : AppContext
     + getters1()
     + getters2()
     + getters3()
@@ -44,22 +43,22 @@ class Signal<...Args> <<variadic>> {
      + emit<...Args>(args: Args...) : void
 }
 
-note left of GameContext::mParser
+note left of AppContext::mParser
     We instantiate a ParserDispatcher
     here, but by putting another
     Parser derived class we can
     lock the parsing behaviour.
 endnote
 
-Game *-- GameContext
+App *-- AppContext
 
-GameContext *-- fileParsing.Parser
-GameContext *-- RenderSystem.RenderManager
-GameContext *-- RenderSystem.ResourceManager
-GameContext *-- InputSystem.InputManager
-GameContext *-- SceneSystem.SceneManager
-GameContext *-- AnimationSystem.AnimationTreeManager
-GameContext *-- CollisionsSystem.CollisionsManager
+AppContext *-- fileParsing.Parser
+AppContext *-- RenderSystem.RenderManager
+AppContext *-- RenderSystem.ResourceManager
+AppContext *-- InputSystem.InputManager
+AppContext *-- SceneSystem.SceneManager
+AppContext *-- AnimationSystem.AnimationTreeManager
+AppContext *-- CollisionsSystem.CollisionsManager
 
 Parser "creates"--> SceneSystem.Scene
 

@@ -15,11 +15,11 @@ namespace CollisionsSystem {
         - hitbox: RectangleShape
         - localpos: Vector2
         - trigger: bool
-        - callback: TriggerCallback
+        - triggerSignal: TriggerSignal
         + setPosition(Vector2): void
         + setSize(): void
         + isTrigger(): bool
-        + setTriggerCallback(cb: TriggerCallback): void
+        + getTriggerSignal(): TriggerSignal&
     }
 
     Collider --o CollisionsManager

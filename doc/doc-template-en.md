@@ -117,10 +117,6 @@ have to worry about the order of destruction of static objects and the OpenGL co
 Then the pointer is stored as static pointer in the class so `GameContext` behaves like a Singleton
 
 ## Behavioral
-### Template Method
-onEnable(), onDisable(), Awake(), Start(). <br>
-Solves a need to clearly separate multiple wave
-of action (first building everything, then enabling everything, then starting everything, etc)
 
 ### Strategy 
 Parser detects the file extension and uses the right derived class to handle the parsing (implemented only for XML but it is quite simple to add a new file format)

@@ -38,6 +38,12 @@ class GameContext {
     + ...()
 }
 
+class Signal<...Args> <<variadic>> {
+     - m_callbacks : list<Callback<...Args>>
+     + connect<EntityT>(receiver: EntityT, method: MethodPtr)
+     + emit<...Args>(args: Args...) : void
+}
+
 note left of GameContext::mParser
     We instantiate a ParserDispatcher
     here, but by putting another
@@ -54,6 +60,7 @@ GameContext *-- InputSystem.InputManager
 GameContext *-- SceneSystem.SceneManager
 GameContext *-- AnimationSystem.AnimationTreeManager
 GameContext *-- CollisionsSystem.CollisionsManager
+
 Parser "creates"--> SceneSystem.Scene
 
 GameObject *-- ComponentsSystem.ComponentBase
@@ -61,4 +68,6 @@ Renderer --|> ComponentsSystem.ComponentBase
 Animator --|> ComponentsSystem.ComponentBase
 Collider --|> ComponentsSystem.ComponentBase
 
+ComponentsSystem.Component "connects to via Collider"--> Signal
+CollisionsSystem.Collider --* Signal
 @enduml

@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scene>
     <Prefab src="resources/prefabs/background.xml"/>
-    <Prefab src="resources/prefabs/simple_enemy1.xml"/>
+    <Prefab label="Player" sx="2" sy="2" x="100" src="resources/prefabs/player.xml"/>
+
+    <Prefab label="Trigger A"
+            x="0" y="100"
+            sx="3" sy="3"
+            src="resources/prefabs/trigger.xml"/>
+    <Prefab label="Trigger B"
+            x="0" y="-100"
+            sx="3" sy="3"
+            src="resources/prefabs/trigger.xml"/>
+
     <GameObject label="Camera">
         <Components>
             <Component name="Camera"/>
-            <Component name="CameraBehaviour" speed="300"/>
         </Components>
     </GameObject>
 </Scene>

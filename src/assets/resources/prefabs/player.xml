@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GameObject sx="1.5" sy="1.5">
+    <Components>
+        <Component name="Renderer" src="resources/textures/Soldier-Yellow.png"
+                   sprite_w="32" sprite_h="32"
+                   anchorX="0" anchorY="3"
+                   layer="2"/>
+        <Component name="Animator" src="resources/animations/PlayerAnimationTree.xml"/>
+
+        <Component name="PlayerController" speed="150"/>
+
+        <Component name="Collider" x="0" y="0" width="8" height="8"/>
+    </Components>
+</GameObject>

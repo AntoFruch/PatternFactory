@@ -10,4 +10,20 @@
             <right bind="D"/>
         </binding>
     </Action>
+
+    <Action label="Slash" type="Button">
+        <binding bind="U"/>
+    </Action>
+
+    <Action label="Fight" type="Button">
+        <binding bind="I"/>
+    </Action>
+
+    <Action label="Shoot" type="Button">
+        <binding bind="O"/>
+    </Action>
+
+    <Action label="Cast" type="Button">
+        <binding bind="P"/>
+    </Action>
 </InputActions>

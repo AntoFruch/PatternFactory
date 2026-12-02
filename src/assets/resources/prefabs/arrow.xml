@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GameObject label="arrow" sx="3.5" sy="3.5">
+    <Components>
+        <Component name="Renderer"
+                   src="resources/textures/arrow.png"
+                   sprite_w="9" sprite_h="3"
+                   anchorX="0" anchorY="0"
+                   layer="2"
+        />
+        <Component name="ArrowController"/>
+        <Component name="Collider" x="0" y="0" width="9" height="3" trigger="true"/>
+    </Components>
+</GameObject>

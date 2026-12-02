@@ -13,7 +13,14 @@ class PlayerController : public ComponentBase<PlayerController>
 
     const float speed;
     InputAction* moveAction{nullptr};
+    InputAction* slashAction{nullptr};
+    InputAction* fistAction{nullptr};
+    InputAction* bowAction{nullptr};
+    InputAction* wandAction{nullptr};
     Animator* animator{nullptr};
+
+    bool busy;
+    sf::Vector2f facingDir{0, 1};
 
 public:
     PlayerController(float speed);

@@ -18,6 +18,7 @@ class PlayerController : public ComponentBase<PlayerController>
     InputAction* bowAction{nullptr};
     InputAction* wandAction{nullptr};
     Animator* animator{nullptr};
+    CharacterController* characterController{nullptr};
 
     bool busy;
     sf::Vector2f facingDir{0, 1};

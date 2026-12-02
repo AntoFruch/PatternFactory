@@ -10,5 +10,6 @@
         <Component name="PlayerController" speed="150"/>
 
         <Component name="Collider" x="0" y="0" width="8" height="8"/>
+        <Component name="CharacterController"/>
     </Components>
 </GameObject>

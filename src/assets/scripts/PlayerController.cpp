@@ -19,6 +19,7 @@ void PlayerController::Start()
     bowAction = inputManager->findAction("Shoot");
     wandAction = inputManager->findAction("Cast");
     animator = gameObject->getComponent<Animator>();
+    characterController = gameObject->getComponent<CharacterController>();
 
     animator->registerAnimationEvent("Bow", 0, [this]() {
         auto arrow = AppContext::instance()->scene_manager()->instantiate("resources/prefabs/arrow.xml");
@@ -39,7 +40,7 @@ void PlayerController::Update(const sf::Time& elapsedTime)
     animator->setParam("sideWalk", moving ? dir.x : 0.f);
     if (moving)
     {
-        gameObject->transform.move(dir.normalized() * speed * elapsedTime.asSeconds());
+        characterController->move(dir.normalized() * speed * elapsedTime.asSeconds());
         facingDir = dir;
     }
 

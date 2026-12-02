@@ -89,7 +89,7 @@ The following design patterns are used in the semestral project:
 ## Creational
 ### Dependency Injection
 Components self-register with the Component Factory. The parser passes component attributes as a `ComponentFactory::AttributeMap` (`std::unordered_map<std::string, std::string>`), keeping XML types out of the factory interface. A component's registration lambda converts strings to the types required by its constructor.
-(see any component class and [ComponentFactory.h](../src/engine/Scene/ComponentFactory.h))
+(see any component class and [ComponentFactory.h](../src/engine/Components/ComponentFactory.h))
 * **Client** : ComponentFactory
 * **Injector** : Component
 * **Service** : component creation lambda function
@@ -182,28 +182,27 @@ managing new subsystems, or supporting alternative file formats._
 
 ## Engine's Structure
 
-\begin{minipage}{1\textwidth}
-\dirtree{%
-.1 engine/.
-.2 Animation/ \DTcomment{Animation state machines and clips}.
-.2 Collisions/ \DTcomment{Collision detection and trigger callbacks}.
-.2 Components/ \DTcomment{Built-in entity components}.
-.2 exceptions/ \DTcomment{Custom engine exceptions}.
-.2 Input/ \DTcomment{Input mapping and event polling}.
-.2 Parsing/ \DTcomment{XML and file parsing strategies}.
-.2 Rendering/ \DTcomment{Render pipeline and resource caching}.
-.2 Scene/ \DTcomment{AppObjects, transforms, and scene graphs}.
-.2 Engine.h \DTcomment{Public API facade header}.
-.2 App.h / App.cpp \DTcomment{Application runner and main loop}.
-.2 AppContext.h / AppContext.cpp \DTcomment{Central service locator and manager container}.
-}
-\end{minipage}
+```text
+engine/
+├── Animation/                      # Animation state machines and clips
+├── Collisions/                     # Collision
+├── Components/                     # Built-in components
+├── exceptions/                     # Custom engine exceptions
+├── Input/                          # Input mapping and event polling
+├── Parsing/                        # File parsing strategies
+├── Rendering/                      # Render pipeline
+├── Scene/                          # GameObjects, transforms, Factories...
+├── Engine.h                        # Public API header
+├── App.h / App.cpp                 # Application runner and main loop
+├── AppContext.h / AppContext.cpp   # Central service locator and manager container
+└── Signal.h                        # Signal and observer implementation
+```
 
 ## Core Engine Architecture (Root Classes)
 
 The root folder of the engine (`src/engine/`) defines the foundational runtime backbone of the application. Rather than dispersing lifecycle control across submodules, the architecture isolates top-level orchestration into two key classes—**`App`** and **`AppContext`**—and exposes a unified public interface through **`Engine.h`**.
 
-The subdirectories provide specialized modular subsystems (such as rendering, collisions, input, parsing, and scene management), while the root classes govern their initialization, execution ordering, shared state access, and deterministic teardown.
+The subdirectories provide specialized subsystems (such as rendering, collisions, input, parsing, and scene management), while the root classes govern their initialization, execution ordering, shared state access, and deterministic teardown.
 
 ### App
 
@@ -242,6 +241,56 @@ The `AppContext` class ([AppContext.h](../src/engine/AppContext.h), [AppContext.
 The header [Engine.h](../src/engine/Engine.h) acts as the public interface for the whole engine. 
 External application entry points (like `mainLauncher.cpp`) and user gameplay scripts only need 
 to include `Engine.h` rather than navigating internal folder structures.
+
+---
+
+## Frame Execution and Update Order
+
+`App::run()` owns the main loop. It accumulates elapsed time and runs logical updates with a fixed step of 1/60 second. Rendering happens once after the update loop.
+
+Each fixed update follows this sequence:
+
+1. `App::processEvents()` resets per-frame input action state with `InputManager::beginFrame()`, polls all window events, handles close and resize events, and forwards events to `InputManager` (which also forwards them to TGUI).
+2. `App::update()` calls `SceneManager::Update()` with the fixed time step.
+3. `SceneManager` updates the current scene, applies any queued scene-loading request, and then attaches queued prefab instanciation to the scene.
+4. `Scene::Update()` calls `GameObject::update()` for each object in its owned object list and removes objects marked for destruction after that iteration.
+5. `App::render()` calls `RenderManager::renderAll()` and then displays the window. `RenderManager` clears the window, sorts registered renderers by layer and Y position, applies the main camera, draws renderers, and draws the TGUI interface.
+
+A scene load requested during an update is deferred until the end of `SceneManager::Update()`. The current scene is updated first; the new scene is parsed and its objects receive `Start()` before the next update. Prefab instances requested at runtime are likewise queued so they are added after the current scene update.
+
+## GameObject and Component Lifecycle
+
+The right `Parser` derived class creates each `GameObject`, reads its transform and active state, and builds its components from resource files (Prefab or Scene Files), it collects the attributes and asks `ComponentFactory::Create()` to make the component. `GameObject::addComponent()` sets the component's parent pointer and stores it in a `std::unique_ptr`, making the GameObject its owner. Components are added in declaration order.
+
+When a scene is first loaded, `SceneManager::applyLoadingRequest()` parses it and calls `Scene::Start()`. `Scene::Start()` calls `start()` on each GameObject in its owned object list; each GameObject calls `Start()` on its components. For runtime prefab instances, `Scene::instantiate()` is responsible for adding the cloned objects and calling `Start()` ensuring objects are started only after ownership has been transferred safely. The object hierarchy is represented by `Transform` parent-child links, while the parsed object list is owned by the scene.
+
+On every scene update, active GameObjects call each component's `Update(elapsedTime)` in component order. An inactive GameObject skips its component updates. `GameObject::destroySelf()` only marks the object; `Scene::Update()` erases marked objects from its list after updating the current list, and their owned components are then destroyed with them. Component destructors should unregister any non-owning pointers they previously registered with managers; for example, `Renderer` unregisters from `RenderManager` and `Collider` unregisters from `CollisionsManager`.
+
+`Component` provides the virtual `Start()` and `Update()` hooks and the parent `gameObject` pointer. `ComponentBase<Derived>` supplies cloning by copying the derived component, which is used by prefab instantiation. A component that relies on another component should normally find and cache it in `Start()`, after the GameObject has all its components attached.
+
+## Subsystem Managers
+
+`AppContext` owns the managers with `std::unique_ptr` and provides application-wide access through `AppContext::instance()`. The managers generally own their data, while components register non-owning pointers with the systems they participate in.
+
+### Scene and Prefab Management
+
+`SceneManager` owns the active `Scene`, holds a non-owning pointer to `Parser`, and queues scene changes and runtime prefab instances. It delegates parsing to the parser and uses its `PrefabManager` to instantiate prototypes. `PrefabManager` caches parsed prefab prototypes by path and returns clones for each use.
+
+### Rendering and Resources
+
+`RenderManager` stores non-owning pointers to active `Renderer` components, tracks the main `Camera`, and uses the window and TGUI GUI supplied by `App`. Components register during `Start()` and unregister during destruction. It sorts and draws renderers and updates the camera when the window is resized. `ResourceManager` owns texture and font caches keyed by asset path; renderers obtain textures through it.
+
+### Collisions
+
+`CollisionsManager` tracks non-owning pointers to solid and trigger `Collider` components. Colliders register during `Start()` and unregister during destruction. It resolves movement against solid colliders and provides overlap checks used by trigger colliders to emit enter, stay, and exit signals. Extend the manager when changing collision queries or movement resolution; collider shape synchronization and trigger event timing currently live in `Collider`.
+
+### Input
+
+`InputManager` owns the configured `InputAction` objects and tracks currently pressed keys. `App` calls `beginFrame()` before polling events and forwards each event to the manager. The manager passes events to TGUI and updates action states; scripts retrieve actions by name with `findAction()`. It currently does not support mouse input, but it would be interesting to do so.
+
+### Animation
+
+`AnimatorTreeManager` caches parsed `AnimatorGraph` objects by path and uses a non-owning `Parser` pointer to load them. Each `Animator` holds a pointer to a cached graph (Flyweight), its current state, and its own parameter values; during `Update()` it advances frames, evaluates transitions, and applies the selected sprite frame to a `Renderer`. Extend graph parsing or graph data for new state-machine features, and extend `Animator` for runtime playback behavior or event handling.
 
 ---
 
@@ -302,8 +351,7 @@ A typical game project structure is organized as follows:
 assets/
 ├── scripts/              # Custom C++ components and gameplay scripts
 │   ├── PlayerController.h/.cpp
-│   ├── CameraBehaviour.h/.cpp
-│   └── Assets.h          # Header aggregating all custom components
+│   └── CameraBehaviour.h/.cpp
 └── resources/            # Runtime game assets and configuration
     ├── scenes/           # XML scene graphs (e.g., main.xml, level1.xml)
     ├── prefabs/          # Reusable entity templates (e.g., player.xml, enemy.xml)

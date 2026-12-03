@@ -128,7 +128,10 @@ Parser detects the file extension and uses the right derived class to handle the
 * **Subscription** : is made via `Signal::connect`
 * **Notification** : is made via `Signal::emit`
 
-Used in the collision system and could maybe be in the animation system (but it is a bit different).
+The engine uses signals for trigger notifications. Gameplay components can use
+the same mechanism to communicate without depending directly on each other's
+implementation; see [Signals Between Components](#signals-between-components)
+in the User Guide.
 
 ## Structural
 ### Composite Pattern
@@ -601,6 +604,41 @@ void PlayerController::Update(const sf::Time& elapsedTime) {
 }
 ```
 
+### Using Signal class
+
+`Signal<Args...>` lets one component announce an event and another component
+react to it. Declare a typed signal in the emitter, connect an observer's
+member function, and call `emit(...)` when the event occurs:
+
+```cpp
+class Enemy : public ComponentBase<Enemy> {
+public:
+    Signal<> died;
+
+    void die() {
+        died.emit();
+        gameObject->destroySelf();
+    }
+};
+
+class Spawner : public ComponentBase<Spawner> {
+public:
+    void onEnemyDied() { enemyAlive = false; }
+    void watch(Enemy* enemy) {
+        enemy->died.connect(this, &Spawner::onEnemyDied);
+    }
+
+private:
+    bool enemyAlive{true};
+};
+```
+
+The signal's template arguments define the callback signature: `Signal<int>`
+connects to a method such as `void onValueChanged(int)`. Connections store a
+non-owning observer pointer, so the observer must remain alive while the signal
+can be emitted. The current implementation does not provide automatic
+disconnection.
+
 ### Step 3: Registration Activation (`Assets.h`)
 Because C++ linker optimization may strip unreferenced translation units, ensure that your custom component headers are included in an activation header (such as `scripts/Assets.h`) included in `mainLauncher.cpp`:
 
@@ -796,8 +834,15 @@ Controls sprite frame animations based on an XML animation tree definition. It u
 ### `UIDocument`
 Base component for creating graphical user interfaces powered by TGUI.
 
+`UIDocument` provides the TGUI document lifecycle but does not implement
+component cloning. Custom UI components must derive from
+`UIDocumentBase<Derived>` (from `Components/UIDocumentBase.h`), which implements
+`clone()` with the concrete derived type through CRTP.
+
 ```c++
-class AppHUD : public UIDocument {
+#include "Components/UIDocumentBase.h"
+
+class AppHUD : public UIDocumentBase<AppHUD> {
     tgui::Label::Ptr scoreLabel;
 
 public:

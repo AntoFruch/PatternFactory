@@ -21,7 +21,7 @@ class App {
 
 class AppContext {
     - inputManager : InputManager
-    - renderer : Renderer
+    - renderManager : RenderManager
     - collisionsManager: CollisionsManager
     - resourceManager: ResourceManager
     - animationTreeManager : AnimationTreeManager

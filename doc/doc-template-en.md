@@ -636,8 +636,8 @@ private:
 The signal's template arguments define the callback signature: `Signal<int>`
 connects to a method such as `void onValueChanged(int)`. Connections store a
 non-owning observer pointer, so the observer must remain alive while the signal
-can be emitted. The current implementation does not provide automatic
-disconnection.
+can be emitted. Make sure to handle disconnection as well so no dangling pointer 
+remains in a Signal.
 
 ### Step 3: Registration Activation (`Assets.h`)
 Because C++ linker optimization may strip unreferenced translation units, ensure that your custom component headers are included in an activation header (such as `scripts/Assets.h`) included in `mainLauncher.cpp`:

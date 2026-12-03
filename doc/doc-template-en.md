@@ -79,9 +79,9 @@ The main goal is to assemble scene and gameObjects in XML and program only compo
 # Design Patterns
 The following design patterns are used in the semestral project:
 - Dependency Injection
-- Builder / Abstract Factory
+- Factory Method
 - Prototype
-- Template Method
+- Strategy
 - Observer
 - Composite
 - FlyWeight
@@ -94,15 +94,8 @@ Components self-register with the Component Factory. The parser passes component
 * **Injector** : Component
 * **Service** : component creation lambda function
 
-### Builder / AbstractFactory
-The current scene building system has a huge dependency to XML and it mixes game update logic 
-and loading from xml logic. 
-I need to use an interface/abstract class SceneBuilder that is realised by specific
-implementation (XMLSceneBuilder, JsonSceneBuilder f.e.)
-Then use the builder to build a new Scene object. 
-
-Also AppObjects are complex objects, with lot of attributes etc.
-So the Builder patter may be useful inside the factory.
+### Factory Method
+`Parser` uses 4 factory methods to provide scene, prefabs, animation tree and inputs. 
 
 ### Prototype
 A premade gameObject template must be kept in memory after being read for the first time, 

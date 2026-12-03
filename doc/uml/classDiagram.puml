@@ -24,13 +24,14 @@ class AppContext {
     - renderManager : RenderManager
     - collisionsManager: CollisionsManager
     - resourceManager: ResourceManager
-    - animationTreeManager : AnimationTreeManager
+    - animationTreeManager : AnimatorTreeManager
     - mSceneManager : SceneManager
     - parser : Parser
-
     - window : RenderWindow*
+    - gui : tgui::Gui*
 
-    + instance() : AppContext
+    - {static} self: AppContext*
+    + {static} instance() : AppContext*
     + getters1()
     + getters2()
     + getters3()
@@ -58,7 +59,7 @@ AppContext *-- RenderSystem.RenderManager
 AppContext *-- RenderSystem.ResourceManager
 AppContext *-- InputSystem.InputManager
 AppContext *-- SceneSystem.SceneManager
-AppContext *-- AnimationSystem.AnimationTreeManager
+AppContext *-- AnimationSystem.AnimatorTreeManager
 AppContext *-- CollisionsSystem.CollisionsManager
 
 Parser "creates"--> SceneSystem.Scene

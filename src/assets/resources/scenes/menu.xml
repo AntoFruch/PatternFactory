@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scene>
+    <GameObject label="MainMenu">
+        <Components>
+            <Component name="MainMenu"/>
+        </Components>
+    </GameObject>
+</Scene>

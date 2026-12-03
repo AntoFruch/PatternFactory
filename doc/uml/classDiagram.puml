@@ -38,8 +38,9 @@ class AppContext {
 }
 
 class Signal<...Args> <<variadic>> {
-     - m_callbacks : list<Callback<...Args>>
-     + connect<EntityT>(receiver: EntityT, method: MethodPtr)
+     - m_callbacks : map<int, Callback<...Args>>
+     + connect<EntityT>(receiver: EntityT, method: MethodPtr) : int
+     + disconnect(connectionId: int) : void
      + emit<...Args>(args: Args...) : void
 }
 

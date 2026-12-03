@@ -71,7 +71,7 @@ The main goal is to assemble scene and gameObjects in XML and program only compo
 \clearpage
 # General Design
 
-![UML class diagram](img/doc-uml.png "Alternative image description"){ width=40% }
+![UML class diagram](img/doc-uml.png "Alternative image description"){ width=60% }
 
 
 

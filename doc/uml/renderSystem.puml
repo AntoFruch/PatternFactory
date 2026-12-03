@@ -7,7 +7,9 @@ namespace RenderSystem {
         - fonts : std::map<std::string, tgui::Font>
 
         + getTexture(name: std::string) : sf::Texture&
+        + getFont(name: std::string) : tgui::Font&
         - loadTexture(name: std::string, path: std::string) : void
+        - loadFont(name: std::string, path: std::string) : void
     }
 
     class RenderManager{
@@ -27,7 +29,7 @@ namespace RenderSystem {
 
     class Renderer{
         - mShape : sf::RectangleShape
-        - texture : sf::Texture
+        - texture : sf::Texture&
         - spriteSize : sf::Vector2u
         - cutRect : sf::IntRect
         - layer : int

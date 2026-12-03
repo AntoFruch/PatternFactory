@@ -16,7 +16,7 @@ namespace SceneSystem {
         - prefabManager : PrefabManager
         - parser : Parser*
         - requestedScene : string
-        - requestedGOs : vector<GameObject>
+        - requestedGOs : vector<unique_ptr<GameObject>>
 
         + SceneManager(parser: Parser*)
         + requestLoading(path: string) : void
@@ -37,13 +37,15 @@ namespace SceneSystem {
         + getComponent<T>() : T*
         + setActive(bool) : void
         + destroySelf();
-        + clone() : vector<GameObject>
+        + clone() : vector<unique_ptr<GameObject>>
     }
 
     class Transform {
         - position : sf::Vector2f
         - rotation : sf::Angle
         - scale : sf::Vector2f
+
+        - parent : Transform*
         - children : std::vector<Transform*>
 
         + Transform(pos, rot, sca, gameObject)

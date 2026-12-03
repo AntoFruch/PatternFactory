@@ -15,7 +15,9 @@ namespace CollisionsSystem {
         - hitbox: RectangleShape
         - localpos: Vector2
         - trigger: bool
-        - triggerSignal: TriggerSignal
+        - enterSignal : Signal<std::vector<Collider*>>
+        - staySignal : Signal<std::vector<Collider*>>
+        - exitSignal : Signal<std::vector<Collider*>>
         + setPosition(Vector2): void
         + setSize(): void
         + isTrigger(): bool

@@ -4,6 +4,8 @@
 
 #include "PlayerController.h"
 
+#include <cmath>
+
 #include "ArrowController.h"
 
 PlayerController::PlayerController(float speed) : speed(speed)
@@ -27,6 +29,28 @@ void PlayerController::Start()
         arrow->transform.setLocalRotation(gameObject->transform.getWorldRotation());
         arrow->getComponent<ArrowController>()->launch(facingDir, 500.f);
     });
+
+    auto spawnMeleeHB = [this]() {
+            meleeHitbox = AppContext::instance()->scene_manager()->instantiate("resources/prefabs/sword_hitbox.xml");
+            const sf::Vector2f direction = facingDir.normalized();
+            meleeHitbox->transform.setLocalPosition(gameObject->transform.getWorldPosition() + direction * 16.f);
+            meleeHitbox->transform.setLocalRotation(sf::radians(std::atan2(direction.y, direction.x)));
+        };
+    auto destroyMeleeHB = [this]() {
+            if (meleeHitbox != nullptr)
+            {
+                meleeHitbox->destroySelf();
+                meleeHitbox = nullptr;
+            }
+        };
+
+
+    animator->registerAnimationEvent("Slash", 1, spawnMeleeHB);
+    animator->registerAnimationEvent("Slash", -1, destroyMeleeHB);
+    animator->registerAnimationEvent("Fist", 1, spawnMeleeHB);
+    animator->registerAnimationEvent("Fist", -1, destroyMeleeHB);
+    animator->registerAnimationEvent("Wand", 1, spawnMeleeHB);
+    animator->registerAnimationEvent("Wand", -1, destroyMeleeHB);
 }
 void PlayerController::Update(const sf::Time& elapsedTime)
 {

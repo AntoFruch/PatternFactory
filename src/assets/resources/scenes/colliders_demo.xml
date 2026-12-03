@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scene>
+    <GameObject label="HUD">
+        <Components>
+            <Component name="PauseMenu"/>
+            <Component name="InGameHUD"/>
+        </Components>
+    </GameObject>
+    <Prefab src="resources/prefabs/background.xml"/>
+
+    <GameObject label="Portal" x="200" y="-120" sx="3" sy="3">
+        <Components>
+            <Component name="Renderer"
+                       sprite_h="32" sprite_w="32"
+                       anchorX="0" anchorY="0"
+                       layer="2"
+                       src="resources/textures/portal.png"/>
+            <Component name="Animator"
+                       src="resources/animations/portalAnimationTree.xml"/>
+            <Component name="Collider"
+                       x="0" y="8"
+                       width="12" height="12"
+                       trigger="true"/>
+            <Component name="Portal" scene="resources/scenes/menu.xml"/>
+        </Components>
+    </GameObject>
+
+    <!-- Murs extérieurs : enceinte de 512 x 320 unités. -->
+    <Prefab label="North wall 1" x="-240" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 2" x="-208" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 3" x="-176" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 4" x="-144" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 5" x="-112" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 6" x="-80" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 7" x="-48" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 8" x="-16" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 9" x="16" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 10" x="48" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 11" x="80" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 12" x="112" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 13" x="144" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 14" x="176" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 15" x="208" y="-160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="North wall 16" x="240" y="-160" src="resources/prefabs/stone_wall.xml"/>
+
+    <Prefab label="South wall 1" x="-240" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 2" x="-208" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 3" x="-176" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 4" x="-144" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 5" x="-112" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 6" x="-80" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 7" x="-48" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 8" x="-16" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 9" x="16" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 10" x="48" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 11" x="80" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 12" x="112" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 13" x="144" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 14" x="176" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 15" x="208" y="160" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="South wall 16" x="240" y="160" src="resources/prefabs/stone_wall.xml"/>
+
+    <Prefab label="West wall 1" x="-240" y="-128" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="West wall 2" x="-240" y="-96" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="West wall 3" x="-240" y="-64" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="West wall 4" x="-240" y="-32" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="West wall 5" x="-240" y="0" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="West wall 6" x="-240" y="32" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="West wall 7" x="-240" y="64" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="West wall 8" x="-240" y="96" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="West wall 9" x="-240" y="128" src="resources/prefabs/stone_wall.xml"/>
+
+    <Prefab label="East wall 1" x="240" y="-128" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="East wall 2" x="240" y="-96" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="East wall 3" x="240" y="-64" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="East wall 4" x="240" y="-32" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="East wall 5" x="240" y="0" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="East wall 6" x="240" y="32" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="East wall 7" x="240" y="64" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="East wall 8" x="240" y="96" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="East wall 9" x="240" y="128" src="resources/prefabs/stone_wall.xml"/>
+
+    <!-- Cloisons intérieures pour tester les collisions et les déplacements. -->
+    <Prefab label="Central divider 1" x="-48" y="-64" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="Central divider 2" x="-16" y="-64" src="resources/prefabs/stone_block.xml"/>
+    <Prefab label="Central divider 3" x="16" y="-64" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="Central divider 4" x="48" y="-64" src="resources/prefabs/stone_block.xml"/>
+    <Prefab label="Central divider 5" x="48" y="-32" src="resources/prefabs/stone_wall.xml"/>
+    <Prefab label="Central divider 6" x="48" y="0" src="resources/prefabs/stone_block.xml"/>
+    <Prefab label="Central divider 7" x="48" y="32" src="resources/prefabs/stone_wall.xml"/>
+
+    <Prefab label="Player" sx="2" sy="2" x="-160" y="80" src="resources/prefabs/player.xml"/>
+    <Prefab label="Enemy spawner" x="-160" y="-96" src="resources/prefabs/enemy_spawner.xml"/>
+
+    <GameObject label="Camera">
+        <Components>
+            <Component name="Camera"/>
+        </Components>
+    </GameObject>
+</Scene>

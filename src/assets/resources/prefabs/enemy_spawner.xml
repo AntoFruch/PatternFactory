@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GameObject>
+    <Components>
+        <Component name="EnemySpawner" enemy="resources/prefabs/simple_enemy1.xml" spawnX="144" spawnY="64"/>
+        <Component name="EnemySpawnerPrompt"/>
+        <Component name="Collider" x="0" y="0" width="24" height="24" trigger="true"/>
+        <Component name="Renderer" src="resources/textures/red_transparent_square.png"
+                   sprite_w="16" sprite_h="16"
+                   anchorX="0" anchorY="0"
+                   layer="1"/>
+    </Components>
+</GameObject>

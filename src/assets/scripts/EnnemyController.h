@@ -3,13 +3,18 @@
 
 #include "Engine.h"
 
+#include "Signal.h"
+
 class EnnemyController : public ComponentBase<EnnemyController>
 {
     int hp{3};
     Animator* animator{nullptr};
     bool dying{false};
+    bool deathNotified{false};
 
 public:
+    Signal<> deathSignal;
+
     EnnemyController() = default;
     void Start() override;
     void Update(const sf::Time& elapsedTime) override;

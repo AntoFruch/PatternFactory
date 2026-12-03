@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<AnimationTree label="PortalAnimationTree">
+    <EntryState label="Idle"/>
+
+    <Tree>
+        <Animation label="Idle" startx="0" starty="0" length="6" frameDuration="150" loop="true"/>
+    </Tree>
+
+</AnimationTree>

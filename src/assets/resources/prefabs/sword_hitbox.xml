@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GameObject>
+    <Components>
+        <Component name="SwordAttack"/>
+        <Component name="Collider" x="0" y="0" width="20" height="18" trigger="true"/>
+    </Components>
+</GameObject>

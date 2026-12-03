@@ -19,7 +19,7 @@ class PlayerController : public ComponentBase<PlayerController>
     InputAction* wandAction{nullptr};
     Animator* animator{nullptr};
     CharacterController* characterController{nullptr};
-
+    GameObject* meleeHitbox{nullptr};
     bool busy;
     sf::Vector2f facingDir{0, 1};
 

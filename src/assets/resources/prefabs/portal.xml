@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GameObject sx="3" sy="3">
+    <Components>
+        <Component name="Renderer"
+                   sprite_h="32" sprite_w="32"
+                   anchorX="0" anchorY="0"
+                   layer="2"
+                   src="resources/textures/portal.png"/>
+        <Component name="Animator"
+                   src="resources/animations/portalAnimationTree.xml"/>
+        <Component name="Collider"
+                   x="0" y="8"
+                   width="12" height="12"
+                   trigger="true"/>
+        <Component name="Portal" scene="resources/scenes/colliders_demo.xml"/>
+    </Components>
+</GameObject>

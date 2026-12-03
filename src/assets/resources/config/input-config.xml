@@ -26,4 +26,8 @@
     <Action label="Cast" type="Button">
         <binding bind="P"/>
     </Action>
+
+    <Action label="Pause" type="Button">
+        <binding bind="Escape"/>
+    </Action>
 </InputActions>

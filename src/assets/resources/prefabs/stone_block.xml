@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<GameObject>
+    <Components>
+        <Component name="Renderer"
+                   src="resources/textures/Stones &amp; Brick Textures/Stonewall_Texture.png"
+                   sprite_w="32" sprite_h="32"
+                   anchorX="0" anchorY="0"
+                   layer="1"/>
+        <Component name="Collider" x="0" y="0" width="32" height="32"/>
+    </Components>
+</GameObject>

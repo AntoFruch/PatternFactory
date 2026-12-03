@@ -5,6 +5,11 @@ void EnnemyController::Start()
     Component::Start();
     animator = gameObject->getComponent<Animator>();
     animator->registerAnimationEvent("Death", -1, [this]() {
+        if (!deathNotified)
+        {
+            deathNotified = true;
+            deathSignal.emit();
+        }
         gameObject->destroySelf();
     });
 }

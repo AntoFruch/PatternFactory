@@ -221,7 +221,7 @@ The `AppContext` class ([AppContext.h](../src/engine/AppContext.h), [AppContext.
 #### Responsibilities & Architecture
 - **Controlled Singleton via RAII**: Traditional static singletons suffer from the *static initialization/destruction order fiasco*, which frequently leads to segmentation faults when releasing GPU/OpenGL textures after the window context is destroyed. To solve this, `AppContext` has a private constructor accessible only to `App` (`friend class App;`). When `App` instantiates `mCtx`, `AppContext` registers its `this` pointer in a static member (`self`). It is accessible application-wide via `AppContext::instance()`, while its lifetime is strictly bound to `App`.
 - **Subsystem Orchestration & Ownership**: `AppContext` owns the core engine subsystems using `std::unique_ptr`, managing their instantiation in the correct sequence:
-  - `SceneManager`: Manages active scenes, AppObjects, and scene transitions.
+  - `SceneManager`: Manages active scenes, GameObjects, and scene transitions.
   - `InputManager`: Handles action mappings and key/mouse polling.
   - `RenderManager`: Manages camera viewpoints, draw layers, SFML graphics, and TGUI rendering.
   - `ResourceManager`: Implements a Flyweight texture and font cache to avoid redundant asset loads.
@@ -256,8 +256,6 @@ A scene load requested during an update is deferred until the end of `SceneManag
 
 ## GameObject and Component Lifecycle
 
-![Component model and factory UML](img/components.png){ width=75% }
-
 The right `Parser` derived class creates each `GameObject`, reads its transform and active state, and builds its components from resource files (Prefab or Scene Files), it collects the attributes and asks `ComponentFactory::Create()` to make the component. `GameObject::addComponent()` sets the component's parent pointer and stores it in a `std::unique_ptr`, making the GameObject its owner. Components are added in declaration order.
 
 When a scene is first loaded, `SceneManager::applyLoadingRequest()` parses it and calls `Scene::Start()`. `Scene::Start()` calls `start()` on each GameObject in its owned object list; each GameObject calls `Start()` on its components. For runtime prefab instances, `Scene::instantiate()` is responsible for adding the cloned objects and calling `Start()` ensuring objects are started only after ownership has been transferred safely. The object hierarchy is represented by `Transform` parent-child links, while the parsed object list is owned by the scene.
@@ -265,6 +263,8 @@ When a scene is first loaded, `SceneManager::applyLoadingRequest()` parses it an
 On every scene update, active GameObjects call each component's `Update(elapsedTime)` in component order. An inactive GameObject skips its component updates. `GameObject::destroySelf()` only marks the object; `Scene::Update()` erases marked objects from its list after updating the current list, and their owned components are then destroyed with them. Component destructors should unregister any non-owning pointers they previously registered with managers; for example, `Renderer` unregisters from `RenderManager` and `Collider` unregisters from `CollisionsManager`.
 
 `Component` provides the virtual `Start()` and `Update()` hooks and the parent `gameObject` pointer. `ComponentBase<Derived>` supplies cloning by copying the derived component, which is used by prefab instantiation. A component that relies on another component should normally find and cache it in `Start()`, after the GameObject has all its components attached.
+
+![Component model and factory UML](img/components.png){ width=75% }
 
 ## Subsystem Managers
 
@@ -355,7 +355,7 @@ This guide explains how to design games, assemble scenes, create reusable prefab
 The engine follows a **component-based architecture** inspired by Unity, it uses text files for declarative data (to replace a graphical interface).
 
 - **Declarative Data (XML)**: Scenes, prefabs, animation state machines, and input mappings are defined entirely in human-readable XML files located under `resources/`.
-- **Appplay Logic (C++)**: Behaviors and mechanics are written as modular C++ components in `scripts/`, which attach to AppObjects.
+- **Appplay Logic (C++)**: Behaviors and mechanics are written as modular C++ components in `scripts/`, which attach to GameObjects.
 
 A typical game project structure is organized as follows:
 ```text
@@ -379,7 +379,7 @@ assets/
 Scenes are defined in XML files stored under `resources/scenes/`. A scene file represents a hierarchical tree of game entities.
 
 ### Scene XML Structure
-A scene file begins with a root `<Scene>` tag and contains any combination of `<AppObject>` definitions and `<Prefab>` references:
+A scene file begins with a root `<Scene>` tag and contains any combination of `<GameObject>` definitions and `<Prefab>` references:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -391,17 +391,17 @@ A scene file begins with a root `<Scene>` tag and contains any combination of `<
     <Prefab src="resources/prefabs/player.xml" x="200" y="300" label="Player"/>
 
     <!-- Inline camera entity with components -->
-    <AppObject label="MainCamera" x="0" y="0">
+    <GameObject label="MainCamera" x="0" y="0">
         <Components>
             <Component name="Camera"/>
             <Component name="CameraBehaviour" speed="300"/>
         </Components>
-    </AppObject>
+    </GameObject>
 </Scene>
 ```
 
-### AppObject Attributes
-Each `<AppObject>` can be configured with the following XML attributes:
+### GameObject Attributes
+Each `<GameObject>` can be configured with the following XML attributes:
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
@@ -412,36 +412,36 @@ Each `<AppObject>` can be configured with the following XML attributes:
 | `active` | boolean | `true` | Whether the object is active upon scene load. |
 
 ### Hierarchical Entities (Parent-Child)
-AppObjects can be nested inside other AppObjects. Children inherit the world transform (position, rotation, scale) of their parent:
+GameObjects can be nested inside other GameObjects. Children inherit the world transform (position, rotation, scale) of their parent:
 
 ```xml
-<AppObject label="Vehicle" x="100" y="100">
+<GameObject label="Vehicle" x="100" y="100">
     <Components>
         <Component name="Renderer" src="resources/textures/car.png" sprite_w="64" sprite_h="32"/>
     </Components>
 
     <!-- Child turret inherits vehicle's position and orientation -->
-    <AppObject label="Turret" x="16" y="0">
+    <GameObject label="Turret" x="16" y="0">
         <Components>
             <Component name="Renderer" src="resources/textures/turret.png" sprite_w="32" sprite_h="16"/>
         </Components>
-    </AppObject>
-</AppObject>
+    </GameObject>
+</GameObject>
 ```
 
 ---
 
 ## Prefab System
 
-A **Prefab** is a reusable AppObject template saved as an independent XML file in `resources/prefabs/`. Prefabs avoid duplication and allow entities to be instantiated across multiple scenes or dynamically spawned at runtime.
+A **Prefab** is a reusable GameObject template saved as an independent XML file in `resources/prefabs/`. Prefabs avoid duplication and allow entities to be instantiated across multiple scenes or dynamically spawned at runtime.
 
 ### Defining a Prefab
-A prefab XML file has a root `<AppObject>` element containing its components and child objects:
+A prefab XML file has a root `<GameObject>` element containing its components and child objects:
 
 ```xml
 <!-- resources/prefabs/enemy.xml -->
 <?xml version="1.0" encoding="UTF-8"?>
-<AppObject label="Enemy" sx="2.0" sy="2.0">
+<GameObject label="Enemy" sx="2.0" sy="2.0">
     <Components>
         <Component name="Renderer" src="resources/textures/Soldier-Yellow.png"
                    sprite_w="32" sprite_h="32"
@@ -451,7 +451,7 @@ A prefab XML file has a root `<AppObject>` element containing its components and
         <Component name="Animator" src="resources/animations/EnemyAnimationTree.xml"/>
         <Component name="EnemyAI" patrolSpeed="80"/>
     </Components>
-</AppObject>
+</GameObject>
 ```
 
 ### Instantiating Prefabs in Scenes
@@ -464,12 +464,12 @@ Prefabs are referenced in scenes using the `<Prefab>` tag. You can override tran
 </Scene>
 ```
 
-### Dynamic Runtime Spawning
-To spawn a prefab dynamically from code (e.g., projectiles, loot drops, or dynamically spawned enemies), use `SceneManager::instantiate`:
+### Dynamic Runtime Instantiation
+To instantiate a prefab dynamically from code (e.g., projectiles, loot drops, or dynamically spawned enemies), use `SceneManager::instantiate`:
 
 ```c++
 // Spawn a projectile prefab at runtime
-AppObject* projectile = AppContext::instance()
+GameObject* projectile = AppContext::instance()
                             ->scene_manager()
                             ->instantiate("resources/prefabs/bullet.xml");
 projectile->transform.setLocalPosition(gameObject->transform.getWorldPosition());
@@ -479,7 +479,7 @@ projectile->transform.setLocalPosition(gameObject->transform.getWorldPosition())
 
 ## Writing Custom Components
 
-Appplay behavior is created by writing custom C++ component classes that inherit from `ComponentBase<T>`.
+Gameplay behavior is created by writing custom C++ component classes that inherit from `ComponentBase<T>`.
 
 ### Step 1: Component Header Declaration
 Derive your class from `ComponentBase<YourComponent>`. This template base class provides automatic Prototype cloning (`clone()`) via CRTP. Implement the lifecycle methods and declare the static self-registration member `s_registered`:
@@ -561,7 +561,7 @@ Components participate in standard lifecycle stages:
 PlayerController::PlayerController(float speed) : speed(speed) {}
 
 void PlayerController::Start() {
-    // 1. Query required components on the same AppObject
+    // 1. Query required components on the same GameObject
     controller = gameObject->getComponent<CharacterController>();
     animator = gameObject->getComponent<Animator>();
 
@@ -596,41 +596,6 @@ void PlayerController::Update(const sf::Time& elapsedTime) {
     }
 }
 ```
-
-### Using Signal class
-
-`Signal<Args...>` lets one component announce an event and another component
-react to it. Declare a typed signal in the emitter, connect an observer's
-member function, and call `emit(...)` when the event occurs:
-
-```cpp
-class Enemy : public ComponentBase<Enemy> {
-public:
-    Signal<> died;
-
-    void die() {
-        died.emit();
-        gameObject->destroySelf();
-    }
-};
-
-class Spawner : public ComponentBase<Spawner> {
-public:
-    void onEnemyDied() { enemyAlive = false; }
-    void watch(Enemy* enemy) {
-        enemy->died.connect(this, &Spawner::onEnemyDied);
-    }
-
-private:
-    bool enemyAlive{true};
-};
-```
-
-The signal's template arguments define the callback signature: `Signal<int>`
-connects to a method such as `void onValueChanged(int)`. Connections store a
-non-owning observer pointer, so the observer must remain alive while the signal
-can be emitted. Make sure to handle disconnection as well so no dangling pointer 
-remains in a Signal.
 
 ### Step 3: Registration Activation (`Assets.h`)
 Because C++ linker optimization may strip unreferenced translation units, ensure that your custom component headers are included in an activation header (such as `scripts/Assets.h`) included in `mainLauncher.cpp`:
@@ -687,9 +652,45 @@ endif()
 ```
 ---
 
-## Built-in Components Reference
+## Using Signal class
 
-The engine provides a collection of built-in components ready to attach to any AppObject via XML:
+`Signal<Args...>` lets one component announce an event and another component
+react to it. Declare a typed signal in the emitter, connect an observer's
+member function, and call `emit(...)` when the event occurs:
+
+```cpp
+class Enemy : public ComponentBase<Enemy> {
+public:
+    Signal<> died;
+
+    void die() {
+        died.emit();
+        gameObject->destroySelf();
+    }
+};
+
+class Spawner : public ComponentBase<Spawner> {
+public:
+    void onEnemyDied() { enemyAlive = false; }
+    void watch(Enemy* enemy) {
+        enemy->died.connect(this, &Spawner::onEnemyDied);
+    }
+
+private:
+    bool enemyAlive{true};
+};
+```
+
+The signal's template arguments define the callback signature: `Signal<int>`
+connects to a method such as `void onValueChanged(int)`. Connections store a
+non-owning observer pointer, so the observer must remain alive while the signal
+can be emitted. Make sure to handle disconnection as well so no dangling pointer
+remains in a Signal.
+---
+
+## Built-in Components
+
+The engine provides a collection of built-in components ready to attach to any GameObject via XML:
 
 ### Renderer
 Renders a 2D textured rectangle or sprite. It uses `ResourceManager` to share textures efficiently and supports sorting layers so perspective depth can be simulated in 2D.
@@ -710,16 +711,16 @@ Renders a 2D textured rectangle or sprite. It uses `ResourceManager` to share te
 - **`sortOffsetY`**: Vertical offset added to the entity's Y position for perspective-correct Y-sorting (sprites with lower Y render behind sprites with higher Y).
 
 ### Camera
-Controls the view of the window. Typically attached to the player or a dedicated camera AppObject.
+Controls the view of the window. Typically attached to the player or a dedicated camera GameObject.
 
 ```xml
-<AppObject label="MainCamera">
+<GameObject label="MainCamera">
     <Components>
         <Component name="Camera"/>
     </Components>
-</AppObject>
+</GameObject>
 ```
-When a `Camera` component is active, its view matches the world position and scale of its parent `AppObject`.
+When a `Camera` component is active, its view matches the world position and scale of its parent `GameObject`.
 
 ### `Collider`
 Defines an oriented bounding box (OBB) hitbox for physical blocking or trigger overlap detection. Hitbox can be rotated but only by rotating is holding gameObject's transform. The `Collider` component is used by the physics engine to detect collisions and overlaps with other colliders.
@@ -732,12 +733,12 @@ Defines an oriented bounding box (OBB) hitbox for physical blocking or trigger o
 <Component name="Collider" x="0" y="0" width="48" height="48" trigger="true"/>
 ```
 
-- **`x`, `y`**: Local offset relative to the AppObject's position.
+- **`x`, `y`**: Local offset relative to the GameObject's position.
 - **`width`, `height`**: Width and height of the hitbox.
 - **`trigger`**: If `true`, the collider does not block movement. Instead, it reports overlaps via callback.
 
 #### Trigger Hooks
-Component provides three hooks for trigger events that can be overridden in derived classes.
+`Component` provides three hooks for trigger events that can be overridden in derived classes.
 By implementing those methods, you can respond to trigger events when other colliders enter, stay, or exit the trigger area.
 
 ```c++
@@ -796,7 +797,7 @@ void TriggerDemo::OnTriggerExit(std::vector<Collider*> hits)
 
 
 ### `CharacterController`
-A kinematic movement helper that relies on a `Collider` component on the same `AppObject`. It handles collision checking against all solid colliders in the scene.
+A kinematic movement helper that relies on a `Collider` component on the same `GameObject`. It handles collision checking against all solid colliders in the scene.
 
 ```xml
 <Component name="Collider" x="0" y="0" width="16" height="16" trigger="false"/>
@@ -818,7 +819,7 @@ Controls sprite frame animations based on an XML animation tree definition. It u
 <Component name="Animator" src="resources/animations/PlayerAnimationTree.xml"/>
 ```
 
-- **Requirements**: Requires a `Renderer` component on the same `AppObject`.
+- **Requirements**: Requires a `Renderer` component on the same `GameObject`.
 - **Key Methods**:
   - `setParam(label, value)`: Updates state machine parameters (`Bool`, `Float`, `Trigger`) to drive transitions.
   - `registerAnimationEvent(state, frame, callback)`: Attaches callback functions to specific animation frames.
@@ -1061,7 +1062,7 @@ void PlayerCombat::Start() {
         this->isAttacking = false; // Re-enable movement or combo input
     });
 
-    // 3. Death sequence: Destroy the AppObject when the death animation finishes
+    // 3. Death sequence: Destroy the GameObject when the death animation finishes
     anim->registerAnimationEvent("Death", -1, [this]() {
         this->gameObject->destroySelf();
     });
@@ -1081,10 +1082,10 @@ void ExitPortal::onPlayerEnter() {
 }
 ```
 
-### Destroying AppObjects
+### Destroying GameObjects
 To safely remove an entity (e.g., a defeated enemy or expired projectile) without dangling pointer risks:
 
 ```c++
-// Flags the AppObject for deferred removal at the end of the update cycle
+// Flags the GameObject for deferred removal at the end of the update cycle
 gameObject->destroySelf();
 ```

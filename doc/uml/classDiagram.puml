@@ -64,7 +64,7 @@ AppContext *-- CollisionsSystem.CollisionsManager
 
 Parser "creates"--> SceneSystem.Scene
 
-GameObject *-- ComponentsSystem.ComponentBase
+GameObject *-- ComponentsSystem.Component
 Renderer --|> ComponentsSystem.ComponentBase
 Animator --|> ComponentsSystem.ComponentBase
 Collider --|> ComponentsSystem.ComponentBase

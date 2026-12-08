@@ -3,7 +3,6 @@
     <GameObject label="HUD">
         <Components>
             <Component name="PauseMenu"/>
-            <Component name="InGameHUD"/>
         </Components>
     </GameObject>
     <Prefab src="resources/prefabs/background.xml"/>

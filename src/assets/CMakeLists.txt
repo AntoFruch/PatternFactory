@@ -24,4 +24,4 @@ add_library(lib_assets
 )
 
 target_include_directories(lib_assets PUBLIC .)
-target_link_libraries(lib_assets PUBLIC lib_engine sfml-graphics tgui)
+target_link_libraries(lib_assets PUBLIC CBGE-2D)
